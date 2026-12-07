@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#062d22">
+  <meta name="description" content="Una nevada interactiva para la Villa Navideña de Skandia.">
+  <title>Nieve en Skandia</title>
+  <style>
+    :root{color-scheme:dark;--pine:#063b2e;--mint:#b6f0d5;--gold:#e8c983;--glass:rgba(4,28,22,.68)}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#031a15;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    #stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 38%,#163f32 0,#082a22 44%,#031a15 100%);isolation:isolate}
+    #camera,#snow,#settled{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    #camera{opacity:0;transition:opacity 1s ease;transform:scaleX(-1);filter:saturate(.76) brightness(.72)}
+    #stage.live #camera{opacity:1}
+    #veil{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(1,24,18,.42),transparent 25%,transparent 72%,rgba(1,24,18,.44)),radial-gradient(ellipse at center,transparent 38%,rgba(0,18,13,.28) 100%)}
+    #settled{z-index:2;pointer-events:none}
+    #snow{z-index:3;pointer-events:none}
+    #frame{position:absolute;z-index:8;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+    .glow{position:absolute;z-index:1;inset:-10%;pointer-events:none;opacity:.45;background:radial-gradient(ellipse at 18% 15%,rgba(246,205,119,.22),transparent 23%),radial-gradient(ellipse at 88% 20%,rgba(182,240,213,.15),transparent 25%)}
+    .brand{position:absolute;z-index:9;top:clamp(22px,4vw,56px);left:clamp(22px,5vw,72px);display:flex;align-items:center;gap:13px;text-shadow:0 2px 18px #001c14}
+    .brand-mark{width:42px;height:42px;border:1px solid rgba(232,201,131,.72);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:24px}
+    .brand-name{font-size:13px;letter-spacing:.23em;font-weight:700}.brand-sub{margin-top:4px;color:#d3e8dc;font-size:10px;letter-spacing:.2em}
+    .message{position:absolute;z-index:9;left:50%;top:45%;transform:translate(-50%,-50%);width:min(850px,85vw);text-align:center;transition:opacity .8s ease,transform .8s ease;text-shadow:0 4px 24px rgba(0,0,0,.4);pointer-events:none}
+    .message.hidden{opacity:0;transform:translate(-50%,-56%)}
+    .eyebrow{font-size:clamp(11px,1.3vw,16px);letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:700}
+    h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(48px,9vw,118px);line-height:.93;letter-spacing:-.045em;margin:20px 0 18px;color:#fff8e8}
+    .intro{max-width:570px;margin:auto;color:#e2eee8;font-size:clamp(15px,1.7vw,19px);line-height:1.55}
+    .actions{position:absolute;z-index:10;left:50%;top:calc(45% + clamp(125px,18vw,205px));transform:translateX(-50%);display:flex;justify-content:center;gap:12px;flex-wrap:wrap;width:min(90vw,600px);transition:opacity .5s ease}
+    .actions.hidden{opacity:0;pointer-events:none}
+    button{border:0;border-radius:999px;padding:15px 22px;min-height:50px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s,background .15s,opacity .15s}
+    button:hover{transform:translateY(-2px)}button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+    #start{background:var(--gold);color:#17382b;box-shadow:0 7px 30px rgba(0,0,0,.24)}#start:hover{background:#f4daa1}
+    #fullscreen{background:rgba(255,255,255,.11);color:white;border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(10px)}
+    .status{position:absolute;z-index:10;left:50%;bottom:clamp(24px,4vw,52px);transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.15);font-size:13px;color:#e1efe8;backdrop-filter:blur(14px);white-space:nowrap;transition:opacity .5s}
+    .status.hidden{opacity:0}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d5b676;margin-right:8px;box-shadow:0 0 10px currentColor}.live .dot{background:#8ee3b3}
+    .tools{position:absolute;z-index:10;right:clamp(16px,3vw,38px);top:clamp(16px,3vw,38px);display:flex;gap:8px;opacity:0;transition:opacity .4s}
+    .live .tools{opacity:1}.tool{height:42px;min-height:42px;padding:0 15px;background:rgba(2,27,20,.66);color:#fff;border:1px solid rgba(255,255,255,.22);font-size:13px;backdrop-filter:blur(12px)}
+    .hint{position:absolute;z-index:10;bottom:25px;right:clamp(16px,3vw,38px);font-size:12px;color:rgba(240,248,242,.65);text-shadow:0 2px 8px #001c14}
+    .live .hint{opacity:.75}.hint kbd{font:inherit;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:2px 6px;margin:0 2px}
+    .error{position:absolute;z-index:8;inset:auto 16px 18%;margin:auto;max-width:560px;padding:18px 22px;border-radius:16px;background:rgba(89,30,28,.93);color:white;text-align:center;display:none;line-height:1.45}
+    .error.show{display:block}
+    @media(max-width:600px){.brand{top:18px;left:18px}.brand-mark{width:36px;height:36px}.tools{top:auto;bottom:82px;right:50%;transform:translateX(50%);width:max-content}.message{top:40%}.actions{top:calc(40% + 165px)}.status{bottom:24px}.hint{display:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Nevada interactiva de Skandia">
+    <video id="camera" playsinline muted></video>
+    <div class="glow"></div><div id="veil"></div>
+    <canvas id="settled" aria-hidden="true"></canvas>
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <img id="frame" src="./frame.png" alt="">
+    <section class="message" id="message"><div class="eyebrow">Un invierno mágico</div><h1>Está nevando<br>en Skandia</h1><p class="intro">Párate frente a la cámara y mira cómo la nieve comienza a cubrirte. Acércate, muévete, deja tu propia huella invernal.</p></section>
+    <div class="actions" id="actions"><button id="start">✦　Comenzar la nevada</button><button id="fullscreen">Ver en pantalla completa</button></div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">La cámara aún no está activa</span></div>
+    <div class="tools"><button class="tool" id="clear">Limpiar nieve</button><button class="tool" id="exit">Salir de pantalla completa</button></div>
+    <div class="hint"><kbd>F</kbd> pantalla completa　·　<kbd>R</kbd> limpiar nieve　·　<kbd>Esc</kbd> mostrar bienvenida</div>
+    <div class="error" id="error"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script>
+  (()=>{
+    const stage=document.querySelector('#stage'),video=document.querySelector('#camera'),canvas=document.querySelector('#snow'),ctx=canvas.getContext('2d'),settledCanvas=document.querySelector('#settled'),settledCtx=settledCanvas.getContext('2d');
+    const message=document.querySelector('#message'),actions=document.querySelector('#actions'),statusText=document.querySelector('#statusText'),status=document.querySelector('#status'),errorBox=document.querySelector('#error');
+    const segCanvas=document.createElement('canvas'),segCtx=segCanvas.getContext('2d',{willReadFrequently:true});
+    let width=0,height=0,flakes=[],settledPatches=[],segmentation=null,maskPixels=null,maskW=0,maskH=0,active=false,animation=0,modelReady=false,dpr=1,nextPatchRefresh=0;
+    const rand=(a,b)=>a+Math.random()*(b-a);
+    function resize(){dpr=Math.min(devicePixelRatio||1,1.35);width=innerWidth;height=innerHeight;for(const c of [canvas,settledCanvas]){c.width=Math.round(width*dpr);c.height=Math.round(height*dpr);c.style.width=width+'px';c.style.height=height+'px'}ctx.setTransform(dpr,0,0,dpr,0,0);settledCtx.setTransform(dpr,0,0,dpr,0,0);flakes=Array.from({length:Math.min(420,Math.max(220,Math.round(width/4.6)))},()=>newFlake(true))}
+    function newFlake(anywhere=false){return{x:rand(0,width),y:anywhere?rand(-20,height):rand(-90,-6),r:rand(1.25,3.8),vy:rand(1.45,4.1),vx:rand(-.38,.38),wob:rand(0,7),opacity:rand(.6,.98)}}
+    function inMask(x,y){if(!maskPixels||!maskW||!maskH)return false;const mx=Math.max(0,Math.min(maskW-1,Math.floor((1-x/width)*maskW))),my=Math.max(0,Math.min(maskH-1,Math.floor(y/height*maskH)));return maskPixels[(my*maskW+mx)*4]>128}
+    function updateMask(results){if(!results.segmentationMask)return;maskW=160;maskH=120;segCanvas.width=maskW;segCanvas.height=maskH;segCtx.clearRect(0,0,maskW,maskH);segCtx.drawImage(results.segmentationMask,0,0,maskW,maskH);maskPixels=segCtx.getImageData(0,0,maskW,maskH).data;}
+    function paintPatch(p,now){const fade=Math.min(1,Math.max(0,(p.expiresAt-now)/1300));if(!fade)return;settledCtx.globalAlpha=.78*fade;settledCtx.fillStyle='#fff';settledCtx.beginPath();settledCtx.ellipse(p.x,p.y,p.r*1.7,p.r*.66,-.1,0,Math.PI*2);settledCtx.fill();settledCtx.globalAlpha=1}
+    function refreshPatches(now){settledPatches=settledPatches.filter(p=>p.expiresAt>now);settledCtx.clearRect(0,0,width,height);for(const p of settledPatches)paintPatch(p,now);nextPatchRefresh=now+220}
+    function draw(){animation=requestAnimationFrame(draw);const now=performance.now();if(now>=nextPatchRefresh)refreshPatches(now);ctx.clearRect(0,0,width,height);ctx.fillStyle='#fff';
+      for(const f of flakes){f.wob+=.012;f.x+=f.vx+Math.sin(f.wob)*.34;f.y+=f.vy;
+        if(active&&modelReady&&inMask(f.x,f.y)&&!inMask(f.x,f.y-7)&&f.y>height*.12){const patch={x:f.x,y:f.y,r:f.r,expiresAt:now+10000};settledPatches.push(patch);paintPatch(patch,now);Object.assign(f,newFlake());continue}
+        if(f.y>height+8||f.x<-15||f.x>width+15)Object.assign(f,newFlake());
+        ctx.globalAlpha=f.opacity;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+      }
+    }
+    async function enterFullscreen(){try{if(!document.fullscreenElement)await stage.requestFullscreen()}catch(e){}}
+    document.querySelector('#fullscreen').addEventListener('click',enterFullscreen);document.querySelector('#exit').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen()});
+    document.querySelector('#clear').addEventListener('click',()=>{settledPatches=[];settledCtx.clearRect(0,0,width,height)});
+    document.querySelector('#start').addEventListener('click',async()=>{
+      errorBox.classList.remove('show');statusText.textContent='Solicitando acceso a la cámara…';
+      try{
+        if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('secure-context'),{name:'SecureContextError'});
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();active=true;stage.classList.add('live');message.classList.add('hidden');actions.classList.add('hidden');statusText.textContent='Preparando la nieve interactiva…';
+        try{if(window.SelfieSegmentation){segmentation=new SelfieSegmentation({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/${file}`});segmentation.setOptions({modelSelection:1});segmentation.onResults(results=>{updateMask(results);modelReady=true;statusText.textContent='¡Listo! Muévete y deja que nieve sobre ti';});await segmentation.initialize();
+          const feed=async()=>{if(!active)return;try{await segmentation.send({image:video})}catch(e){}setTimeout(feed,125)};feed();
+        }else{statusText.textContent='Nevada activa';}}catch(e){modelReady=false;statusText.textContent='Nevada activa · sin detección de silueta'}
+        enterFullscreen();
+      }catch(e){statusText.textContent='No se pudo activar la cámara';errorBox.textContent=e.name==='NotAllowedError'?'Permite el acceso a la cámara en tu navegador y vuelve a intentarlo.':e.name==='SecureContextError'?'La cámara requiere una dirección segura que empiece con https://.':'No encontramos una cámara disponible. Revisa que esté conectada e inténtalo de nuevo.';errorBox.classList.add('show')}
+    });
+    document.addEventListener('fullscreenchange',()=>{document.querySelector('#exit').style.display=document.fullscreenElement?'none':'inline-block'});
+    document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')enterFullscreen();if(e.key.toLowerCase()==='r')document.querySelector('#clear').click();if(e.key==='Escape'&&!document.fullscreenElement){message.classList.remove('hidden');actions.classList.remove('hidden')}});
+    addEventListener('resize',resize);resize();draw();
+  })();
+  </script>
+</body>
+</html>

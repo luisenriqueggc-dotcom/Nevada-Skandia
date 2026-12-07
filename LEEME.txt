@@ -1,0 +1,16 @@
+NIEVE EN SKANDIA
+
+ANTES DE SUBIR A GITHUB
+1. Descarga la imagen “Christmas Bazar Paper-Craft Frame(1).png” que acompaña el chat.
+2. Renómbrala exactamente a frame.png y ponla junto a index.html.
+3. Sube index.html y frame.png a la misma carpeta de tu proyecto. LEEME.txt es solo una guía.
+4. Despliega el proyecto en Vercel. La cámara funciona en la URL HTTPS.
+
+PARA USARLA EN EL EVENTO
+1. Abre la URL de Vercel en la laptop y conecta la laptop a la TV por HDMI (duplicar pantalla).
+2. Presiona “Comenzar la nevada” y permite el acceso a la cámara.
+3. Presiona F para pantalla completa y R para limpiar la acumulación.
+
+La cámara y la detección de silueta se procesan en el navegador. El video no se envía al servidor. La detección carga MediaPipe desde jsDelivr, así que la laptop necesita conexión a internet.
+
+La nevada ahora es más abundante y rápida. Cada copo que se pega a una silueta permanece unos 10 segundos y luego se desvanece.
